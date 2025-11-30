@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="">
+    <meta name="author" content="">
+
+    <title>SB Admin 2 - Dashboard</title>
+
+    <!-- Custom fonts for this template-->
+    <link href="/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
+    <link
+        href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+        rel="stylesheet">
+
+    <!-- Custom styles for this template-->
+    <link href="/css/sb-admin-2.min.css" rel="stylesheet">
+    <script src="https://cdn.maptiler.com/maptiler-sdk-js/v1.1.1/maptiler-sdk.umd.js"></script>
+    <style>
+        #map {
+            width: 100%;
+            height: 300px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+
+</head>
+
+<body id="page-top">
+
+    <!-- Page Wrapper -->
+    <div id="wrapper">
+
+        <!-- Sidebar -->
+        <%- include('../layouts/technician-sidebar.ejs')%>
+            <!-- End of Sidebar -->
+
+            <!-- Content Wrapper -->
+            <div id="content-wrapper" class="d-flex flex-column">
+
+                <!-- Main Content -->
+                <div id="content">
+
+                    <!-- top bar -->
+                    <%- include('../layouts/technician-navbar.ejs')%>
+                        <!-- top bar end -->
+
+
+                        <!-- Begin Page Content -->
+                        <div class="container-fluid">
+                            <h2>My Profile</h2>
+
+                            <form action="/update-profile" method="POST" enctype="multipart/form-data">
+                                <label>Name:</label>
+                                <input type="text" name="name" value="<%= technician.name %>" />
+
+                                <label>Email:</label>
+                                <input type="email" value="<%= technician.email %>" disabled />
+
+                                <label>Phone:</label>
+                                <input type="text" name="phone" value="<%= technician.phone %>" />
+
+                                <label>Profile Picture:</label>
+                                <input type="file" name="profilePic" />
+                                <% if (technician.profilePic) { %>
+                                    <img src="/<%= technician.profilePic %>" width="80" />
+                                    <% } %>
+
+                                        <label>Skills (comma separated):</label>
+                                        <input type="text" name="skills" value="<%= technician.skills.join(',') %>" />
+
+                                        <label>Documents (comma separated URLs):</label>
+                                        <input type="text" name="documents"
+                                            value="<%= technician.documents.join(',') %>" />
+
+                                        <label>Service Areas (comma separated):</label>
+                                        <input type="text" name="serviceArea"
+                                            value="<%= technician.serviceArea.join(',') %>" />
+
+                                        <!-- 🌍 Map-based address section -->
+                                        <h4 class="mt-3">Add / Update Primary Service Area (Map)</h4>
+                                        <div id="map"></div>
+
+                                        <label>Label:</label>
+                                        <input type="text" name="label" placeholder="e.g., Primary Area" />
+
+                                        <label>Address:</label>
+                                        <input type="text" name="address" placeholder="Full address" />
+
+                                        <label>City:</label>
+                                        <input type="text" name="city" placeholder="City" />
+
+                                        <label>Pincode:</label>
+                                        <input type="text" name="pincode" placeholder="Pincode" />
+
+                                        <!-- Hidden lat/lng -->
+                                        <input type="hidden" id="lat" name="location[lat]" />
+                                        <input type="hidden" id="lng" name="location[lng]" />
+
+                                        <label>Availability:</label>
+                                        <select name="availability">
+                                            <option value="true" <%=technician.availability ? 'selected' : '' %>
+                                                >Available</option>
+                                            <option value="false" <%=!technician.availability ? 'selected' : '' %>
+                                                >Unavailable</option>
+                                        </select>
+
+                                        <button type="submit">Update Profile</button>
+                            </form>
+
+
+                        </div>
+                        <!-- /.container-fluid -->
+
+                </div>
+                <!-- End of Main Content -->
+
+                <!-- Footer -->
+                <%- include('../layouts/footer.ejs')%>
+                    <!-- End of Footer -->
+
+            </div>
+            <!-- End of Content Wrapper -->
+
+    </div>
+    <!-- End of Page Wrapper -->
+
+    <!-- Scroll to Top Button-->
+    <a class="scroll-to-top rounded" href="#page-top">
+        <i class="fas fa-angle-up"></i>
+    </a>
+
+    <!-- Logout Modal-->
+    <%- include('../layouts/modal.ejs') %>
+
+        <!-- Map script -->
+        <script>
+            maptilersdk.config.apiKey = "YOUR_MAPTILER_API_KEY";
+
+            const defaultLat = 22.5726;
+            const defaultLng = 88.3639;
+
+            const map = new maptilersdk.Map({
+                container: "map",
+                style: maptilersdk.MapStyle.STREETS,
+                center: [defaultLng, defaultLat],
+                zoom: 11,
+            });
+
+            const marker = new maptilersdk.Marker({ draggable: true })
+                .setLngLat([defaultLng, defaultLat])
+                .addTo(map);
+
+            // Set hidden inputs
+            document.getElementById("lat").value = defaultLat;
+            document.getElementById("lng").value = defaultLng;
+
+            marker.on("dragend", function () {
+                const lngLat = marker.getLngLat();
+                document.getElementById("lat").value = lngLat.lat;
+                document.getElementById("lng").value = lngLat.lng;
+            });
+
+            map.on("click", function (e) {
+                const lat = e.lngLat.lat;
+                const lng = e.lngLat.lng;
+                marker.setLngLat([lng, lat]);
+                document.getElementById("lat").value = lat;
+                document.getElementById("lng").value = lng;
+            });
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    map.setCenter([lng, lat]);
+                    marker.setLngLat([lng, lat]);
+                    document.getElementById("lat").value = lat;
+                    document.getElementById("lng").value = lng;
+                });
+            }
+        </script>
+
+        <!-- Bootstrap core JavaScript-->
+        <script src="/vendor/jquery/jquery.min.js"></script>
+        <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+        <!-- Core plugin JavaScript-->
+        <script src="/vendor/jquery-easing/jquery.easing.min.js"></script>
+
+        <!-- Custom scripts for all pages-->
+        <script src="/js/sb-admin-2.min.js"></script>
+
+        <!-- Page level plugins -->
+        <script src="/vendor/chart.js/Chart.min.js"></script>
+
+        <!-- Page level custom scripts -->
+        <script src="/js/demo/chart-area-demo.js"></script>
+        <script src="/js/demo/chart-pie-demo.js"></script>
+
+</body>
+
+</html>

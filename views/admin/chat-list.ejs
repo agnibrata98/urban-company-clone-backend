@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            font-family: Arial;
+            height: 100vh;
+        }
+
+        #chatList {
+            width: 280px;
+            border-right: 1px solid #ddd;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        #messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        #sendBar {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+        }
+
+        #sendBar input {
+            flex: 1;
+            padding: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="chatList"></div>
+
+    <div style="flex:1; display:flex; flex-direction:column;">
+        <div id="messages"></div>
+
+        <div id="sendBar">
+            <input id="msgInput" placeholder="Type..." />
+            <button onclick="sendMsg()">Send</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const adminId = "ADMIN_ID_TEST";
+
+        const chatList = document.getElementById("chatList");
+        const messagesDiv = document.getElementById("messages");
+
+        let currentChatId = null;
+        let receiverId = null;
+
+        async function loadChats() {
+            const res = await fetch("/api/chat/list/admin?adminId=" + adminId);
+            const chats = await res.json();
+
+            chatList.innerHTML = "";
+
+            chats.forEach(c => {
+                const div = document.createElement("div");
+                div.textContent = c._id;
+                div.style.padding = "10px";
+                div.onclick = () => openChat(c);
+                chatList.appendChild(div);
+            });
+        }
+
+        async function openChat(chat) {
+            currentChatId = chat._id;
+
+            receiverId = chat.participants.find(id => id !== adminId);
+
+            socket.emit("join", { chatId: currentChatId, userId: adminId });
+
+            const res = await fetch("/api/chat/" + chat._id + "/messages");
+            const msgs = await res.json();
+
+            messagesDiv.innerHTML = "";
+            msgs.forEach(renderMessage);
+        }
+
+        function renderMessage(msg) {
+            const p = document.createElement("p");
+            p.textContent = msg.senderId + ": " + msg.message;
+            messagesDiv.appendChild(p);
+        }
+
+        function sendMsg() {
+            const message = document.getElementById("msgInput").value;
+
+            socket.emit("sendMessage", {
+                chatId: currentChatId,
+                senderId: adminId,
+                receiverId,
+                message
+            });
+
+            document.getElementById("msgInput").value = "";
+        }
+
+        socket.on("message", (msg) => {
+            if (msg.chatId !== currentChatId) return;
+            renderMessage(msg);
+        });
+
+        loadChats();
+    </script>
+</body>
+
+</html>
