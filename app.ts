@@ -401,6 +401,7 @@ import { userRouter } from "./app/routers/api/user.routes";
 import { bookingRouter } from "./app/routers/api/booking.routes";
 import { feedbackRouter } from "./app/routers/api/feedback.routes";
 import { UserModel } from "./app/models/user.model";
+import { swaggerDocs } from "./app/swagger/swagger";
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -419,6 +420,11 @@ app.use(
 app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Register Swagger
+swaggerDocs(app);
+
+
 app.use(cookieParser());
 
 app.use(
